@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "author": "Uri Shaked",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 9.6,
+      "left": -100.76,
+      "attrs": {
+        "env": "micropython-20231005-v1.21.0"
+      }
+    },
+    {
+      "type": "wokwi-ili9341",
+      "id": "lcd1",
+      "top": -20.0,
+      "left": 110.0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 230.0,
+      "left": 150.0,
+      "attrs": {
+        "temperature": "24",
+        "humidity": "53"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "lcd1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v-28.8",
+        "h-210"
+      ]
+    ],
+    [
+      "lcd1:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v-48",
+        "h-190"
+      ]
+    ],
+    [
+      "lcd1:CS",
+      "esp:5",
+      "green",
+      [
+        "v0",
+        "h-125"
+      ]
+    ],
+    [
+      "lcd1:D/C",
+      "esp:17",
+      "purple",
+      [
+        "v19.2",
+        "h-145"
+      ]
+    ],
+    [
+      "lcd1:MOSI",
+      "esp:23",
+      "blue",
+      [
+        "v38.4",
+        "h-165"
+      ]
+    ],
+    [
+      "lcd1:SCK",
+      "esp:18",
+      "orange",
+      [
+        "v57.6",
+        "h-185"
+      ]
+    ],
+    [
+      "dht1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v-60",
+        "h-250"
+      ]
+    ],
+    [
+      "dht1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v-76.8",
+        "h-230"
+      ]
+    ],
+    [
+      "dht1:SDA",
+      "esp:4",
+      "green",
+      [
+        "v-96",
+        "h-210"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

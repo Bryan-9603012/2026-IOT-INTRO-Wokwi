@@ -28,19 +28,20 @@ while True:
         print("[DEBUG] temperature = {:.1f}C, humidity = {:.1f}%".format(t, h))
 
         # TODO 1: 用 display.fill() 清除畫面（使用 BLACK）
+        display.fill(BLACK)
 
         # TODO 2: 顯示 "Week 15 Monitor" 白色標題
-        #         display.text((240 - 16 * 8) // 2, 10, "Week 15 Monitor", 顏色)
+        display.text((240 - 16 * 8) // 2, 10, "Week 15 Monitor", WHITE)
 
         # TODO 3: 顯示溫度數值（黃色）
-        #         位置：x=20, y=60  顯示格式："{:.1f} C".format(t)
+        display.text(20, 60, "{:.1f} C".format(t), YELLOW)
 
         # TODO 4: 顯示濕度數值（青色）
-        #         位置：x=140, y=60  顯示格式："{:.1f} %".format(h)
+        display.text(140, 60, "{:.1f} %".format(h), CYAN)
 
         # TODO 5: 顯示 "Temperature" 和 "Humidity" 標籤（灰色）
-        #         Temperature 在 x=20, y=90
-        #         Humidity    在 x=140, y=90
+        display.text(20, 90, "Temperature", GRAY)
+        display.text(140, 90, "Humidity", GRAY)
 
     except Exception as e:
         print("[ERROR] DHT22 read failed:", e)

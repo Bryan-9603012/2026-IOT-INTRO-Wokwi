@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "author": "ChatGPT",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 20,
+      "left": -250,
+      "attrs": { "env": "micropython-20231005-v1.21.0" }
+    },
+    {
+      "type": "wokwi-ili9341",
+      "id": "lcd1",
+      "top": -20,
+      "left": 70,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": 275,
+      "left": 150,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "gas1",
+      "top": 305,
+      "left": -170,
+      "attrs": { "ppm": "400" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 320,
+      "left": 455,
+      "attrs": { "color": "green" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd1:VCC", "esp:3V3", "red", [ "v-38", "h-250", "v166" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "v-28", "h-270", "v196" ] ],
+    [ "lcd1:CS", "esp:5", "orange", [ "v-10", "h-300", "v135" ] ],
+    [ "lcd1:D/C", "esp:17", "purple", [ "v0", "h-285", "v105" ] ],
+    [ "lcd1:MOSI", "esp:23", "blue", [ "v10", "h-260", "v30" ] ],
+    [ "lcd1:SCK", "esp:18", "green", [ "v20", "h-275", "v88" ] ],
+
+    [ "dht1:VCC", "esp:3V3", "red", [ "v30", "h-375", "v-270" ] ],
+    [ "dht1:GND", "esp:GND.2", "black", [ "v45", "h-405", "v-245" ] ],
+    [ "dht1:SDA", "esp:4", "green", [ "v65", "h-330", "v-160" ] ],
+
+    [ "gas1:VCC", "esp:VIN", "red", [ "v72", "h-130", "v-280" ] ],
+    [ "gas1:GND", "esp:GND.1", "black", [ "v52", "h-105", "v-210" ] ],
+    [ "gas1:AOUT", "esp:34", "cyan", [ "v-42", "h-62", "v-200" ] ],
+
+    [ "btn1:1.l", "esp:32", "yellow", [ "v-55", "h-640", "v-185" ] ],
+    [ "btn1:2.l", "esp:GND.2", "black", [ "v65", "h-720", "v-290" ] ]
+  ],
+  "dependencies": {}
+}

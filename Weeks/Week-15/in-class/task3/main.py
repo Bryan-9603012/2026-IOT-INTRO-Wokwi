@@ -21,9 +21,9 @@ PURPLE = ili9341.color565(255, 0, 255)
 # ===== WiFi / MQTT 設定 =====
 WIFI_SSID = "Wokwi-GUEST"
 WIFI_PASS = ""
-ACCESS_TOKEN = "nqbxwsrrugs3a77bj4i4"
-TB_HOST = "thingsboard.cloud"
-SEND_INTERVAL = 5    # 上傳間隔（秒）
+ACCESS_TOKEN = "ezdo4iwro0ayg0lu3d68"
+TB_HOST = "mqtt.thingsboard.cloud"
+SEND_INTERVAL = 10   # 上傳間隔（秒）
 # =============================
 
 # ===== MQ2 設定 =====
@@ -163,21 +163,66 @@ def draw_static():
     display.text(20, 200, "[BUTTON] -> Fireworks!", GRAY)
 
 
-def mqtt_publish(client, t, h, raw, ppm, triggered):
-    if client is None:
-        return
+def mqtt_connect():
     try:
-        telemetry = ujson.dumps({
-            "temperature": t,
-            "humidity": h,
-            "gas_raw": raw,
-            "gas_ppm": ppm,
-            "firework_trigger": 1 if triggered else 0
-        })
-        client.publish(b"v1/devices/me/telemetry", telemetry)
+        client = MQTTClient(client_id=b"wokwi",
+                            server=TB_HOST,
+                            port=1883,
+                            user=ACCESS_TOKEN,
+                            password="",
+                            keepalive=30)
+        client.connect()
+        print("[MQTT] Connected to", TB_HOST)
+        return client
+    except Exception as e:
+        print("[MQTT] Connect error:", e)
+        return None
+
+
+def mqtt_publish(client, t, h, raw, ppm, triggered):
+    global mqtt_client, cloud_ok
+
+    telemetry = ujson.dumps({
+        "temperature": t,
+        "humidity": h,
+        "gas_raw": raw,
+        "gas_ppm": ppm,
+        "firework_trigger": 1 if triggered else 0
+    })
+
+    if client is None:
+        print("[MQTT] No client, reconnecting...")
+        mqtt_client = mqtt_connect()
+        client = mqtt_client
+        if client is None:
+            cloud_ok = False
+            return False
+
+    try:
+        client.publish(b"v1/devices/me/telemetry", telemetry.encode())
+        cloud_ok = True
         print("[MQTT] Published:", telemetry)
+        return True
     except Exception as e:
         print("[MQTT] Publish error:", e)
+        print("[MQTT] Reconnecting and retrying...")
+        try:
+            try:
+                client.disconnect()
+            except Exception:
+                pass
+            mqtt_client = mqtt_connect()
+            if mqtt_client is None:
+                cloud_ok = False
+                return False
+            mqtt_client.publish(b"v1/devices/me/telemetry", telemetry.encode())
+            cloud_ok = True
+            print("[MQTT] Published after reconnect:", telemetry)
+            return True
+        except Exception as e2:
+            print("[MQTT] Retry failed:", e2)
+            cloud_ok = False
+            return False
 
 
 # === Startup ===
@@ -206,20 +251,13 @@ if wlan.isconnected():
 
     print("[MQTT] Connecting to", TB_HOST, "...")
     display.text(10, 90, "MQTT connecting...", YELLOW)
-    try:
-        mqtt_client = MQTTClient(client_id=b"wokwi",
-                                 server=TB_HOST,
-                                 port=1883,
-                                 user=ACCESS_TOKEN,
-                                 password="pzcgbajjh274h8jtri07")
-        mqtt_client.connect()
-        print("[MQTT] Connected to", TB_HOST)
+    mqtt_client = mqtt_connect()
+    if mqtt_client is not None:
         display.text(10, 90, "MQTT OK", GREEN)
-    except Exception as e:
-        print("[MQTT] Failed:", e)
+        cloud_ok = True
+    else:
         display.text(10, 90, "MQTT Failed!", RED)
         cloud_ok = False
-        mqtt_client = None
 else:
     print("[WiFi] Failed to connect to", WIFI_SSID)
     display.text(10, 50, "WiFi Failed!", RED)
@@ -245,7 +283,7 @@ def launch_fireworks():
     for _ in range(40):
         x = 120 + random.randint(-60, 60)
         y = 245 + random.randint(-40, 40)
-        c = random.choice(colors)
+        c = colors[random.randint(0, len(colors) - 1)]
         s = random.randint(2, 5)
         display.fill_circle(x, y, s, c)
 
@@ -274,7 +312,7 @@ while True:
 
         # 每 5 秒 publish 一次（用 time.ticks_ms 精確計時）
         now = time.ticks_ms()
-        if now - last_publish_ms >= SEND_INTERVAL * 1000:
+        if time.ticks_diff(now, last_publish_ms) >= SEND_INTERVAL * 1000:
             last_publish_ms = now
             mqtt_publish(mqtt_client, t, h, raw, ppm, firework_triggered)
             firework_triggered = False
@@ -283,8 +321,18 @@ while True:
         for _ in range(40):
             if btn.value() == 0:
                 launch_fireworks()
+
                 # 按鈕觸發時立即送一筆 MQTT（標記 firework_trigger=1）
                 mqtt_publish(mqtt_client, t, h, raw, ppm, True)
+                print("[EVENT] firework_trigger = 1")
+
+                # 保留 5 秒，讓 ThingsBoard Dashboard 有時間顯示 1
+                time.sleep(5)
+
+                # 再送出 0，讓 Dashboard / Alarm 回復正常狀態
+                mqtt_publish(mqtt_client, t, h, raw, ppm, False)
+                print("[EVENT] firework_trigger = 0")
+
                 draw_static()
                 # 重繪後恢復 cloud status
                 status = "[Cloud OK]" if cloud_ok else "[No Cloud]"
